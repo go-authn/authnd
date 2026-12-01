@@ -70,7 +70,7 @@ jobs:
       # This is a COMMAND: a module nobody can install is a command nobody has.
       - run: |
           if grep -q '^replace ' go.mod; then
-            echo "::error::go.mod has a replace directive; go install ...@latest would refuse this module"
+            echo "::error::go.mod has a replace directive; installing this module at its latest version would be refused"
             exit 1
           fi
           go build ./...
