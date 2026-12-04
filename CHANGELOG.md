@@ -5,6 +5,11 @@ are described in their pull requests and release notes.
 
 ## Unreleased
 
+- **go-authn/oidc v0.7.0 to v0.9.0**: a JWKS is refused above 64 keys and an
+  RSA modulus above 8192 bits, so one forged token no longer costs seconds of
+  verification (oidc v0.9.0); a key with a wrong `alg` or an unsupported curve
+  is refused (oidc v0.8.0). An identity provider publishing 2048 or 4096-bit
+  keys is unaffected. No configuration change.
 - **go-authn/kdc v0.6.0 to v0.11.0**: kdc now refuses an AS-REQ for a person
   holding a password unless `Config.AllowPasswordDerivedAS` is set
   (go-authn/kdc#41). authnd sets it: a `kerberos` block is the explicit opt-in
