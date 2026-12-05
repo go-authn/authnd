@@ -3,7 +3,14 @@
 Changes that a deployment has to know about, newest first. Earlier releases
 are described in their pull requests and release notes.
 
-## Unreleased
+## v0.23.1 — 2026-12-05
+
+- **go-authn/oidc v0.9.0 to v0.10.0**: a token above 64 KiB is refused before
+  any parsing, the request context is checked between candidate keys, and the
+  shared JWKS fetch has its own 30 s deadline, so one slow key endpoint no
+  longer holds every verification. No configuration change.
+
+## v0.23.0 — 2026-12-04
 
 - **go-authn/oidc v0.7.0 to v0.9.0**: a JWKS is refused above 64 keys and an
   RSA modulus above 8192 bits, so one forged token no longer costs seconds of
