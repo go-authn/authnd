@@ -3,6 +3,21 @@
 Changes that a deployment has to know about, newest first. Earlier releases
 are described in their pull requests and release notes.
 
+## v0.25.0 — 2026-12-06
+
+- **BREAKING for issuers that omit claims: an access token must carry the RFC 9068
+  2.2 claims.** With the default `token_type`, `iss`, `exp`, `aud`, `sub`,
+  `client_id`, `iat` and `jti` are all required; a missing, empty or mistyped one
+  is `invalid_token`. Before, only `iss`, `exp` and `aud` were checked.
+  go-authn/bridge emits all seven. **Migration:** make the issuer emit them, or
+  set `token_type = "any_unsafe_accept_id_tokens"`, which keeps the old checks.
+- The opt-out value is matched byte for byte: `ANY_UNSAFE_ACCEPT_ID_TOKENS` and
+  look-alike spellings (U+212A for `k`) are now refused at startup instead of
+  selecting it.
+- `authnd check` prints a warning line when the opt-out is set.
+- README: the opt-out admits any JWT the issuer signs for the audience, not only
+  ID tokens. More `typ` spellings are pinned by tests.
+
 ## v0.24.0 — 2026-12-06
 
 - **BREAKING, security: the `oidc` block checks the token's `typ` header**

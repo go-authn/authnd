@@ -78,8 +78,11 @@ func (p *provider) tokenTyp(t *testing.T, typ string, claims map[string]any) str
 		"iss": p.srv.URL,
 		"aud": "ldap",
 		"sub": "0000-0000",
-		"iat": now.Unix(),
-		"exp": now.Add(10 * time.Minute).Unix(),
+		// RFC 9068 2.2 requires client_id and jti of an access token.
+		"client_id": "ldap-client",
+		"jti":       "jti-0000",
+		"iat":       now.Unix(),
+		"exp":       now.Add(10 * time.Minute).Unix(),
 	}
 	for k, v := range claims {
 		if v == nil {
