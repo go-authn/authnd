@@ -3,6 +3,18 @@
 Changes that a deployment has to know about, newest first. Earlier releases
 are described in their pull requests and release notes.
 
+## v0.24.0 — 2026-12-06
+
+- **BREAKING, security: the `oidc` block checks the token's `typ` header**
+  (RFC 9068 4). New attribute `token_type`, default `at+jwt` (also
+  `application/at+jwt`). Before, `typ` absent, `JWT` or `at+jwt` was accepted,
+  so where `audience` was an OIDC client id, an ID token issued for that client
+  bound over OAUTHBEARER as the person it names. go-authn/bridge already emits
+  `at+jwt`. **Migration:** an issuer that emits `typ: JWT` access tokens has
+  every bind refused after the upgrade; make it emit RFC 9068 tokens, or set
+  `token_type = "any_unsafe_accept_id_tokens"` to keep the old behaviour and its
+  exposure. Any other value is refused at startup.
+
 ## v0.23.1 — 2026-12-05
 
 - **go-authn/oidc v0.9.0 to v0.10.0**: a token above 64 KiB is refused before

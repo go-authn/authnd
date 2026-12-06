@@ -802,9 +802,26 @@ oidc {
   # scope is looked up as the whole name ("alice@univ-b.example").
   local_domain = "univ-a.example"
 
+  # The "typ" header a token must carry. Default "at+jwt" (RFC 9068 4), also
+  # accepted as "application/at+jwt". Only an access token is taken: an ID token
+  # ("typ": "JWT") issued for the same client is refused with invalid_token.
+  # token_type = "at+jwt"
+
   # jwks_url skips discovery, for a provider that does not publish it.
 }
 ```
+
+**`token_type` (from v0.24.0)** is checked on every token. RFC 9068 4 says a
+resource server MUST verify that `typ` is `at+jwt` or `application/at+jwt`.
+Without the check, where `audience` is an OIDC client id, any ID token the
+provider issued for that client would bind over OAUTHBEARER as the person it
+names. go-authn/bridge emits `at+jwt`.
+
+**Migration.** An issuer that emits access tokens with `typ` `JWT` (or none)
+now has every bind refused. Prefer making the issuer emit RFC 9068 tokens. If it
+cannot, `token_type = "any_unsafe_accept_id_tokens"` restores the old
+behaviour (absent, `JWT` or `at+jwt`) and, with it, the exposure above: use it
+only where `audience` is not a client id that also receives ID tokens.
 
 **`domains` is required** (from v0.16.0; the server does not start without it).
 Behind a federation proxy (eduGAIN through MyAccessID, eduTEAMS, a Keycloak

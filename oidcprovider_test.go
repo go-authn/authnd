@@ -67,6 +67,12 @@ func (p *provider) issuer() string { return p.srv.URL }
 // test can say exactly the one thing it is about.
 func (p *provider) token(t *testing.T, claims map[string]any) string {
 	t.Helper()
+	return p.tokenTyp(t, "at+jwt", claims)
+}
+
+// tokenTyp is token with the "typ" header a test names; "" leaves it out.
+func (p *provider) tokenTyp(t *testing.T, typ string, claims map[string]any) string {
+	t.Helper()
 	now := time.Now()
 	c := map[string]any{
 		"iss": p.srv.URL,
@@ -82,7 +88,11 @@ func (p *provider) token(t *testing.T, claims map[string]any) string {
 		}
 		c[k] = v
 	}
-	return p.signWith(t, p.key, map[string]any{"alg": "RS256", "typ": "JWT", "kid": p.kid}, c)
+	h := map[string]any{"alg": "RS256", "kid": p.kid}
+	if typ != "" {
+		h["typ"] = typ
+	}
+	return p.signWith(t, p.key, h, c)
 }
 
 // signWith is the signing half on its own, so that a test can sign with a key

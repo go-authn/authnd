@@ -55,6 +55,12 @@ type oidcBlock struct {
 	// UsernameClaim is which claim names the person in THIS directory.
 	// go-authn/oidc's default order is preferred_username, email, sub.
 	UsernameClaim string `hcl:"username_claim,optional"`
+	// TokenType is the "typ" header a token must carry. The default, "at+jwt"
+	// (also written "application/at+jwt"), is RFC 9068 4: a resource server
+	// MUST check it, because without the check an ID token issued for this
+	// client (audience = the client id) is taken for an access token and binds
+	// as the person it names. TokenTypeAnyUnsafe turns the check off.
+	TokenType string `hcl:"token_type,optional"`
 	// Domains are the scopes (the "scope" of "local@scope") this issuer may
 	// assert: required. The name a token carries must be exactly one
 	// local@scope with a scope in this list (go-authn/oidc ScopedName), so that
@@ -89,6 +95,23 @@ type oidcAuth struct {
 	discovery string
 }
 
+// TokenTypeAnyUnsafe is the token_type that accepts a token with no "typ", "JWT"
+// or "at+jwt": an ID token for this client then binds like an access token.
+const TokenTypeAnyUnsafe = "any_unsafe_accept_id_tokens"
+
+// tokenType maps the token_type attribute to go-authn/oidc's Config.Type
+// (RFC 9068 4). Empty means the default, "at+jwt"; "" is Config.Type's
+// "anything", which only the explicit opt-out may ask for.
+func tokenType(v string) (string, error) {
+	switch strings.ToLower(v) {
+	case "", "at+jwt", "application/at+jwt":
+		return "at+jwt", nil
+	case TokenTypeAnyUnsafe:
+		return "", nil
+	}
+	return "", fmt.Errorf("token_type %q: must be \"at+jwt\" (the default, RFC 9068) or %q", v, TokenTypeAnyUnsafe)
+}
+
 // openOIDC prepares to verify tokens, at startup.
 //
 // Discovery happens HERE and not at the first bind, for the reason
@@ -115,6 +138,10 @@ func openOIDC(b *oidcBlock) (*oidcAuth, error) {
 			return nil, fmt.Errorf("oidc %q: local_domain %q must be one of domains: %w", b.Issuer, b.LocalDomain, err)
 		}
 	}
+	typ, err := tokenType(b.TokenType)
+	if err != nil {
+		return nil, fmt.Errorf("oidc %q: %w", b.Issuer, err)
+	}
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 	v, err := oidc.New(ctx, oidc.Config{
@@ -122,6 +149,7 @@ func openOIDC(b *oidcBlock) (*oidcAuth, error) {
 		Audience:      b.Audience,
 		JWKSURL:       b.JWKSURL,
 		UsernameClaim: b.UsernameClaim,
+		Type:          typ,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("oidc %q: %w", b.Issuer, err)
