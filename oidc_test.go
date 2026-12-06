@@ -120,7 +120,7 @@ func TestATokenSignedByTheWrongKeyIsRefused(t *testing.T) {
 	r := oidcServer(t, p, "", "")
 
 	tok := other.signWith(t, other.key,
-		map[string]any{"alg": "RS256", "typ": "JWT", "kid": p.kid},
+		map[string]any{"alg": "RS256", "typ": "at+jwt", "kid": p.kid},
 		map[string]any{
 			"iss": p.issuer(), "aud": "ldap", "sub": "x",
 			"preferred_username": "alice@univ-a.example",
