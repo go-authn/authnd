@@ -3,6 +3,7 @@
 package main
 
 import (
+	"encoding/json"
 	"strings"
 	"testing"
 
@@ -96,6 +97,7 @@ func TestAnAccessTokenWithAnEmptyRequiredClaimIsRefused(t *testing.T) {
 
 	for _, c := range []map[string]any{
 		{"client_id": ""}, {"jti": ""}, {"client_id": 7}, {"jti": []string{"a"}}, {"iat": "now"},
+		{"jti": " "}, {"sub": "\t"},
 	} {
 		c["preferred_username"] = "alice@univ-a.example"
 		tok := p.tokenTyp(t, "at+jwt", c)
@@ -103,6 +105,25 @@ func TestAnAccessTokenWithAnEmptyRequiredClaimIsRefused(t *testing.T) {
 			t.Errorf("claims %v bound", c)
 		} else if !strings.Contains(string(creds), "invalid_token") {
 			t.Errorf("claims %v: the challenge was %q", c, creds)
+		}
+	}
+}
+
+// JSON null is not a claim. The helper deletes a claim given as nil, so null is
+// sent as raw JSON; "iat" and "exp" are the ones a NumericDate reader reads as 0.
+func TestAnAccessTokenWithANullRequiredClaimIsRefused(t *testing.T) {
+	p := newProvider(t)
+	r := oidcServer(t, p, "", "")
+
+	for _, claim := range []string{"iss", "exp", "aud", "sub", "client_id", "iat", "jti"} {
+		tok := p.tokenTyp(t, "at+jwt", map[string]any{
+			"preferred_username": "alice@univ-a.example",
+			claim:                json.RawMessage("null"),
+		})
+		if code, creds := bindWithToken(t, r, "", tok); code == ldap.Success {
+			t.Errorf("a token with %q null bound", claim)
+		} else if !strings.Contains(string(creds), "invalid_token") {
+			t.Errorf("%q null: the challenge was %q", claim, creds)
 		}
 	}
 }

@@ -308,7 +308,7 @@ func report(cmd *cobra.Command, cfg *config) error {
 				"and whoever reads it IS that person until it expires\n")
 		}
 		if !srv.oidc.strict {
-			fmt.Fprintf(out, "  token_type = %q: a JWT of any typ binds, an ID token issued for "+
+			fmt.Fprintf(out, "  token_type = %q: a JWT with typ absent, JWT or at+jwt binds, an ID token issued for "+
 				"this audience included, and the RFC 9068 2.2 claims are not required\n", TokenTypeAnyUnsafe)
 		}
 	}

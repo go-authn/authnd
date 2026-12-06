@@ -128,15 +128,17 @@ func missingClaims(tok *oidc.Token) []string {
 	var missing []string
 	for _, name := range []string{"iss", "sub", "client_id", "jti"} {
 		var s string
-		if err := tok.Claim(name, &s); err != nil || s == "" {
+		if err := tok.Claim(name, &s); err != nil || strings.TrimSpace(s) == "" {
 			missing = append(missing, name)
 		}
 	}
-	if _, ok := tok.Expiry(); !ok {
-		missing = append(missing, "exp")
-	}
-	if _, ok := tok.IssuedAt(); !ok {
-		missing = append(missing, "iat")
+	// A date is read through a pointer: JSON null unmarshals into a float64
+	// without error (as 0), so the library's own reader counts it as present.
+	for _, name := range []string{"exp", "iat"} {
+		var d *float64
+		if err := tok.Claim(name, &d); err != nil || d == nil {
+			missing = append(missing, name)
+		}
 	}
 	if len(tok.Audience()) == 0 {
 		missing = append(missing, "aud")
