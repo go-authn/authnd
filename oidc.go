@@ -90,6 +90,10 @@ type oidcBlock struct {
 type oidcAuth struct {
 	cfg      *oidcBlock
 	verifier *oidc.Verifier
+	// strict is true under the default token_type: the token must then carry
+	// the claims RFC 9068 2.2 requires of an access token. The opt-out keeps
+	// the earlier, looser behaviour.
+	strict bool
 	// discovery is the URL a failed bind points the client at, so a client
 	// that got a token for the wrong issuer can find out where to ask.
 	discovery string
@@ -103,13 +107,43 @@ const TokenTypeAnyUnsafe = "any_unsafe_accept_id_tokens"
 // (RFC 9068 4). Empty means the default, "at+jwt"; "" is Config.Type's
 // "anything", which only the explicit opt-out may ask for.
 func tokenType(v string) (string, error) {
+	// The opt-out is matched byte for byte: a configuration audit that greps
+	// for the literal must find every spelling that selects it.
+	if v == TokenTypeAnyUnsafe {
+		return "", nil
+	}
 	switch strings.ToLower(v) {
 	case "", "at+jwt", "application/at+jwt":
 		return "at+jwt", nil
-	case TokenTypeAnyUnsafe:
-		return "", nil
 	}
 	return "", fmt.Errorf("token_type %q: must be \"at+jwt\" (the default, RFC 9068) or %q", v, TokenTypeAnyUnsafe)
+}
+
+// missingClaims names the RFC 9068 2.2 required claims a token lacks: iss, exp,
+// aud, sub, client_id, iat and jti. The library has already checked iss, exp and
+// aud against the configuration; they are named again here so the list is the
+// RFC's and a library change cannot shorten it. A string claim must be a
+// non-empty string and a date a NumericDate.
+func missingClaims(tok *oidc.Token) []string {
+	var missing []string
+	for _, name := range []string{"iss", "sub", "client_id", "jti"} {
+		var s string
+		if err := tok.Claim(name, &s); err != nil || strings.TrimSpace(s) == "" {
+			missing = append(missing, name)
+		}
+	}
+	// A date is read through a pointer: JSON null unmarshals into a float64
+	// without error (as 0), so the library's own reader counts it as present.
+	for _, name := range []string{"exp", "iat"} {
+		var d *float64
+		if err := tok.Claim(name, &d); err != nil || d == nil {
+			missing = append(missing, name)
+		}
+	}
+	if len(tok.Audience()) == 0 {
+		missing = append(missing, "aud")
+	}
+	return missing
 }
 
 // openOIDC prepares to verify tokens, at startup.
@@ -157,6 +191,7 @@ func openOIDC(b *oidcBlock) (*oidcAuth, error) {
 	return &oidcAuth{
 		cfg:       b,
 		verifier:  v,
+		strict:    typ != "",
 		discovery: strings.TrimSuffix(b.Issuer, "/") + "/.well-known/openid-configuration",
 	}, nil
 }
@@ -230,6 +265,13 @@ func (s *server) BindSASL(ctx context.Context, sess ldap.Session, req *ldap.Bind
 	if err != nil {
 		s.refused("a token", err)
 		return s.oidcChallenge("invalid_token"), nil
+	}
+
+	if s.oidc.strict {
+		if m := missingClaims(tok); len(m) > 0 {
+			s.refused("a token", fmt.Errorf("an access token (RFC 9068 2.2) must carry %s", strings.Join(m, ", ")))
+			return s.oidcChallenge("invalid_token"), nil
+		}
 	}
 
 	scoped := tok.Username()

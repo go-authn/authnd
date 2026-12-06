@@ -821,7 +821,18 @@ names. go-authn/bridge emits `at+jwt`.
 now has every bind refused. Prefer making the issuer emit RFC 9068 tokens. If it
 cannot, `token_type = "any_unsafe_accept_id_tokens"` restores the old
 behaviour (absent, `JWT` or `at+jwt`) and, with it, the exposure above: use it
-only where `audience` is not a client id that also receives ID tokens.
+only where `audience` is not a client id that also receives ID tokens. The
+opt-out is broader than ID tokens: ANY JWT the issuer signs for that audience
+with `typ` absent, `JWT` or `at+jwt` binds (a signed UserInfo response, for
+instance). The value is matched exactly, in lower case, and `authnd check`
+prints a warning line while it is set.
+
+**Required claims (from v0.25.0).** With the default `token_type`, a token must
+also carry the claims RFC 9068 2.2 requires of a JWT access token: `iss`, `exp`,
+`aud`, `sub`, `client_id`, `iat` and `jti`. One missing, empty or of the wrong
+type is refused as `invalid_token`, and the log names it. go-authn/bridge emits
+all seven. Under the opt-out the earlier behaviour stays (only `iss`, `exp` and
+`aud` are checked).
 
 **`domains` is required** (from v0.16.0; the server does not start without it).
 Behind a federation proxy (eduGAIN through MyAccessID, eduTEAMS, a Keycloak

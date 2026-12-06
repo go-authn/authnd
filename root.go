@@ -307,6 +307,10 @@ func report(cmd *cobra.Command, cfg *config) error {
 			fmt.Fprint(out, "  allow_plaintext is set: a token may cross this socket in the clear, "+
 				"and whoever reads it IS that person until it expires\n")
 		}
+		if !srv.oidc.strict {
+			fmt.Fprintf(out, "  token_type = %q: a JWT with typ absent, JWT or at+jwt binds, an ID token issued for "+
+				"this audience included, and the RFC 9068 2.2 claims are not required\n", TokenTypeAnyUnsafe)
+		}
 	}
 	// Who cannot bind with a password at all. A simple bind is checked against
 	// the password or a password check; an NT hash is neither -- it is what an
