@@ -8,7 +8,7 @@ require (
 	github.com/go-authn/kdc v0.11.0
 	github.com/go-authn/ldap v0.15.0
 	github.com/go-authn/mfa v0.5.1
-	github.com/go-authn/oidc v0.10.0
+	github.com/go-authn/oidc v0.11.0
 	github.com/go-authn/secretsource v0.9.0
 	github.com/go-authn/totp v0.4.3
 	github.com/go-sql-driver/mysql v1.10.1
@@ -30,7 +30,7 @@ require (
 	github.com/dustin/go-humanize v1.1.0 // indirect
 	github.com/ebitengine/purego v0.11.2 // indirect
 	github.com/glauth/ldap v0.0.0-20260718202943-34c5f9b3cbf1 // indirect
-	github.com/go-authn/harden v0.2.0 // indirect
+	github.com/go-authn/harden v0.4.0 // indirect
 	github.com/go-freedesktop/secretservice v0.4.0 // indirect
 	github.com/go-ldap/ldap/v3 v3.4.15 // indirect
 	github.com/go-macos/keychain v0.3.1 // indirect
