@@ -128,6 +128,37 @@ func TestAnAccessTokenWithANullRequiredClaimIsRefused(t *testing.T) {
 	}
 }
 
+// go-authn/oidc v0.12.0: a NumericDate that is null or outside years 1 to 9999
+// is refused. "nbf": null used to read as 1970 and so ACCEPTED the token; the
+// opt-out does not bring that back, since the check is the library's.
+func TestATokenWithANullOrOutOfRangeDateIsRefused(t *testing.T) {
+	p := newProvider(t)
+	r := oidcServer(t, p, "", "")
+	opt := oidcServer(t, p, `token_type = "`+TokenTypeAnyUnsafe+`"`+"\n", "")
+
+	for _, c := range []map[string]any{
+		{"nbf": json.RawMessage("null")},
+		{"exp": json.RawMessage("1e308")},
+		{"nbf": json.RawMessage("-62135596801")},
+		{"iat": json.RawMessage("253402300800")},
+	} {
+		c["preferred_username"] = "alice@univ-a.example"
+		for name, srv := range map[string]*running{"default": r, "opt-out": opt} {
+			for _, typ := range []string{"at+jwt", "JWT"} {
+				if name == "default" && typ == "JWT" {
+					continue
+				}
+				tok := p.tokenTyp(t, typ, c)
+				if code, creds := bindWithToken(t, srv, "", tok); code == ldap.Success {
+					t.Errorf("%s, typ %s, claims %v: bound", name, typ, c)
+				} else if !strings.Contains(string(creds), "invalid_token") {
+					t.Errorf("%s, typ %s, claims %v: the challenge was %q", name, typ, c, creds)
+				}
+			}
+		}
+	}
+}
+
 func TestAnUnknownTokenTypeIsRefusedAtStartup(t *testing.T) {
 	p := newProvider(t)
 	// The opt-out is one exact string: another case, a space or a media-type

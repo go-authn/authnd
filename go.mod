@@ -8,7 +8,7 @@ require (
 	github.com/go-authn/kdc v0.11.0
 	github.com/go-authn/ldap v0.15.0
 	github.com/go-authn/mfa v0.5.1
-	github.com/go-authn/oidc v0.11.0
+	github.com/go-authn/oidc v0.12.0
 	github.com/go-authn/secretsource v0.9.0
 	github.com/go-authn/totp v0.4.3
 	github.com/go-sql-driver/mysql v1.10.1

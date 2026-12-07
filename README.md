@@ -834,6 +834,13 @@ type is refused as `invalid_token`, and the log names it. go-authn/bridge emits
 all seven. Under the opt-out the earlier behaviour stays (only `iss`, `exp` and
 `aud` are checked).
 
+**Stricter token parsing (from v0.26.1).** With `go-authn/oidc` v0.12.0 a token is
+refused, under either `token_type`, when its JOSE header repeats a member name or
+spells a registered one in another case (`TYP`, `Kid`; RFC 7515 4), or when
+`exp`, `nbf` or `iat` is `null`, not a number, or outside years 1 to 9999. Before,
+`"nbf": null` read as 1970 and was accepted, and `"exp": 1e308` read as a token
+that never expires. A well-formed issuer is not affected.
+
 **`domains` is required** (from v0.16.0; the server does not start without it).
 Behind a federation proxy (eduGAIN through MyAccessID, eduTEAMS, a Keycloak
 broker) one issuer vouches for people of many institutions, and "alice" at
