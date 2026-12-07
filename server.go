@@ -386,9 +386,16 @@ func (s *server) listen() error {
 	}
 	s.ldap = srv
 
-	ln, err := net.Listen("tcp", s.cfg.Listen)
+	ln, err := listenTCP("tcp", s.cfg.Listen)
 	if err != nil {
 		return err
+	}
+	// The plaintext NT-hash listener is judged on the address actually bound,
+	// not on the configured name: a name resolves to whatever DNS or the hosts
+	// file says, and only an IP literal that is loopback stays on the machine.
+	if s.cfg.PublishNTHash && !s.cfg.tls() && !loopbackAddr(ln.Addr()) {
+		ln.Close()
+		return fmt.Errorf("publish_nt_hash without TLS needs a loopback listener, but %q bound %s", s.cfg.Listen, ln.Addr())
 	}
 	if s.cfg.tls() {
 		store, err := newCertStore(s.cfg.CertFile, s.cfg.KeyFile, s.out)

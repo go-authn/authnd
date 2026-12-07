@@ -3,6 +3,17 @@
 Changes that a deployment has to know about, newest first. Earlier releases
 are described in their pull requests and release notes.
 
+## v0.26.2 — unreleased
+
+- **Correction to the v0.26.0 migration note:** it named only the issuer. An
+  `http://localhost` (or `.localhost`) `jwks_url` is refused as well, for the
+  same reason; name `127.0.0.1` or `[::1]` there too.
+- **The plaintext NT-hash listener is checked on the address actually bound.**
+  With `publish_nt_hash` and no TLS, the listener used to be accepted when the
+  configured name was `localhost`. After listening, the bound address must now
+  be a loopback IP (unmapped, no zone), as `go-authn/harden` `redirect.Loopback`
+  requires; otherwise the listener is closed and startup is refused.
+
 ## v0.26.1 — 2026-12-07
 
 - **Stricter JWT parsing from `go-authn/oidc` v0.12.0.** A token whose JOSE

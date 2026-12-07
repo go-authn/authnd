@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"github.com/go-authn/totp"
 	"net"
+	"net/netip"
 	"os"
 	"path/filepath"
 	"strings"
@@ -443,6 +444,24 @@ func loopback(addr string) bool {
 	}
 	ip := net.ParseIP(host)
 	return ip != nil && ip.IsLoopback()
+}
+
+// listenTCP is net.Listen, replaceable so a test can force a bound address.
+var listenTCP = net.Listen
+
+// loopbackAddr reports whether a bound address is a loopback IP: unmapped, no
+// zone, as go-authn/harden redirect.Loopback requires.
+func loopbackAddr(a net.Addr) bool {
+	ta, ok := a.(*net.TCPAddr)
+	if !ok || ta.Zone != "" {
+		return false
+	}
+	ip, ok := netip.AddrFromSlice(ta.IP)
+	if !ok {
+		return false
+	}
+	ip = ip.Unmap()
+	return ip.IsLoopback() && ip.Zone() == ""
 }
 
 // A kerberosBlock turns this server into a KDC for one realm.
