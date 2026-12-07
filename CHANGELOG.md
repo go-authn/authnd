@@ -3,6 +3,18 @@
 Changes that a deployment has to know about, newest first. Earlier releases
 are described in their pull requests and release notes.
 
+## v0.26.3
+
+- Requires `go-authn/oidc` v0.13.1: refusals that repeat text from a token
+  (header names, `crit` entries, `kid`, issuer, audiences) are cut to 64 bytes,
+  and `"b64":false` is refused even without `crit`. A header with `crit` or with
+  data after the header object was already refused (v0.13.0).
+- **OAUTHBEARER accepts several spaces after `Bearer`** (RFC 6750 2.1:
+  `"Bearer" 1*SP b64token`); one space was required before.
+- README: RFC 7515 4 asks for unique member names; refusing another case of a
+  registered name is a stricter choice of this server, not that section's text.
+- Tests: the header-name rules are committed (`oidc_header_rules_test.go`).
+
 ## v0.26.2 — unreleased
 
 - **Correction to the v0.26.0 migration note:** it named only the issuer. An

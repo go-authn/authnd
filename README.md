@@ -836,7 +836,9 @@ all seven. Under the opt-out the earlier behaviour stays (only `iss`, `exp` and
 
 **Stricter token parsing (from v0.26.1).** With `go-authn/oidc` v0.12.0 a token is
 refused, under either `token_type`, when its JOSE header repeats a member name or
-spells a registered one in another case (`TYP`, `Kid`; RFC 7515 4), or when
+spells a registered one in another case (`TYP`, `Kid`; RFC 7515 4 asks for unique
+names, the case rule is this server's stricter choice), has data after the header
+object, or when
 `exp`, `nbf` or `iat` is `null`, not a number, or outside years 1 to 9999. Before,
 `"nbf": null` read as 1970 and was accepted, and `"exp": 1e308` read as a token
 that never expires. A well-formed issuer is not affected.
