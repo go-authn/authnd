@@ -3,6 +3,15 @@
 Changes that a deployment has to know about, newest first. Earlier releases
 are described in their pull requests and release notes.
 
+## v0.26.1 — 2026-12-07
+
+- **Stricter JWT parsing from `go-authn/oidc` v0.12.0.** A token whose JOSE
+  header repeats a member name or spells a registered one in another case, or
+  whose `exp`, `nbf` or `iat` is `null`, not a number or outside years 1 to 9999,
+  is refused as `invalid_token`. `"nbf": null` used to be accepted as 1970 and
+  `"exp": 1e308` as a token that never expires. A PATCH here: authnd's own
+  configuration and behaviour are unchanged for a well-formed issuer.
+
 ## v0.26.0 — 2026-12-07
 
 - **An OIDC issuer or key-set URL is held to a stricter redirect rule.**
