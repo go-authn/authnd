@@ -42,6 +42,20 @@ func TestTheCredentialsThatAreNotCredentials(t *testing.T) {
 	}
 }
 
+// RFC 6750 2.1: "Bearer" 1*SP b64token. Several spaces are one separator, and
+// spaces alone are still no token.
+func TestSeveralSpacesAfterBearerAreOneSeparator(t *testing.T) {
+	for _, sp := range []string{" ", "  ", "     "} {
+		_, tok, err := parseOAuthBearer([]byte("n,,\x01auth=Bearer" + sp + "tok\x01\x01"))
+		if err != nil || tok != "tok" {
+			t.Errorf("%d spaces: token %q, err %v", len(sp), tok, err)
+		}
+	}
+	if _, _, err := parseOAuthBearer([]byte("n,,\x01auth=Bearer   \x01\x01")); err == nil {
+		t.Error("spaces alone were accepted as a token")
+	}
+}
+
 // ⛔ "p=" means the client INSISTS on channel binding. Accepting it while
 // binding nothing is how a downgrade goes unnoticed: the client believes the
 // channel was checked and it was not.

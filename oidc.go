@@ -397,6 +397,9 @@ func parseOAuthBearer(creds []byte) (authzid, token string, err error) {
 		if !ok || !strings.EqualFold(scheme, "Bearer") {
 			return "", "", fmt.Errorf("the auth key says %q; %s carries a Bearer token", value, oauthBearer)
 		}
+		// RFC 6750 2.1: credentials = "Bearer" 1*SP b64token, so more than
+		// one space is the same credentials as one.
+		tok = strings.TrimLeft(tok, " ")
 		if tok == "" {
 			return "", "", fmt.Errorf("the auth key carries an empty token")
 		}
