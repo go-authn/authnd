@@ -456,12 +456,9 @@ func loopbackAddr(a net.Addr) bool {
 	if !ok || ta.Zone != "" {
 		return false
 	}
-	ip, ok := netip.AddrFromSlice(ta.IP)
-	if !ok {
-		return false
-	}
-	ip = ip.Unmap()
-	return ip.IsLoopback() && ip.Zone() == ""
+	// A malformed IP gives the zero Addr, which is not loopback.
+	ip, _ := netip.AddrFromSlice(ta.IP)
+	return ip.Unmap().IsLoopback()
 }
 
 // A kerberosBlock turns this server into a KDC for one realm.
