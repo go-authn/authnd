@@ -3,6 +3,21 @@
 Changes that a deployment has to know about, newest first. Earlier releases
 are described in their pull requests and release notes.
 
+## v0.26.0 — 2026-12-07
+
+- **An OIDC issuer or key-set URL is held to a stricter redirect rule.**
+  Requires `go-authn/oidc` v0.11.0, which uses `go-authn/harden` v0.4.0 (was
+  v0.2.0). The name `localhost` (and `.localhost` names) is no longer treated
+  as loopback for discovery and key-set fetches, because RFC 8252 section 8.3
+  advises against it and RFC 6761 section 6.3 (item 2) lets an application treat
+  such names as ordinary DNS names; only an IP literal (`127.0.0.1`, `[::1]`)
+  is loopback. A redirect from https to http is refused, even to a loopback
+  address. **Migration:** an `oidc` block whose issuer relied on a `localhost`
+  name over http must name `127.0.0.1` or `[::1]` instead. A MINOR release
+  because a configuration that started before may now be refused. The rule for
+  where authnd itself may listen in the clear is a separate check and is
+  unchanged.
+
 ## v0.25.0 — 2026-12-06
 
 - **BREAKING for issuers that omit claims: an access token must carry the RFC 9068
